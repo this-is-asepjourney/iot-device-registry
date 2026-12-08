@@ -18,8 +18,13 @@ import {
   Calendar,
   RotateCcw,
   SlidersHorizontal,
+  QrCode,
+  Paperclip,
+  Activity,
 } from 'lucide-react';
 import { Device, DeviceStatus, FACTORY_LIST } from '@/types';
+import { bulkUpdateDeviceStatus } from '@/lib/device-service';
+import { useAuth } from '@/context/AuthContext';
 import {
   formatDate,
   extractFactory,
@@ -40,6 +45,8 @@ interface DeviceListProps {
   onOpenStatusModal: (device: Device) => void;
   onOpenHistoryModal: (mcid: string) => void;
   onOpenInstallModal: () => void;
+  onOpenQrModal: (devices: Device[]) => void;
+  onOpenAttachmentsModal: (device: Device) => void;
 }
 
 export function DeviceList({
@@ -53,9 +60,16 @@ export function DeviceList({
   onOpenStatusModal,
   onOpenHistoryModal,
   onOpenInstallModal,
+  onOpenQrModal,
+  onOpenAttachmentsModal,
 }: DeviceListProps) {
+  const { user, demoUser } = useAuth();
+  const activeEmail = user?.email || demoUser?.email || 'admin@plant.local';
+
   const [searchTerm, setSearchTerm] = useState('');
   const [copiedText, setCopiedText] = useState<string | null>(null);
+  const [selectedMcids, setSelectedMcids] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   // Advanced Filters: Model Mesin, Line, Waktu
   const [modelFilter, setModelFilter] = useState<string>('ALL');
@@ -382,6 +396,70 @@ export function DeviceList({
         </div>
       </div>
 
+      {/* Bulk Action Bar */}
+      {selectedMcids.length > 0 && (
+        <div className="px-4 py-2.5 bg-cyan-950/40 border-b border-cyan-500/30 flex flex-wrap items-center justify-between gap-2">
+          <div className="text-xs font-semibold text-cyan-300">
+            {selectedMcids.length} perangkat dipilih
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() =>
+                onOpenQrModal(filteredDevices.filter((d) => selectedMcids.includes(d.mcid)))
+              }
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              <span>Cetak QR ({selectedMcids.length})</span>
+            </button>
+            <button
+              disabled={bulkBusy}
+              onClick={async () => {
+                setBulkBusy(true);
+                try {
+                  await bulkUpdateDeviceStatus({
+                    mcids: selectedMcids,
+                    newStatus: 'Installed',
+                    technicianEmail: activeEmail,
+                  });
+                  setSelectedMcids([]);
+                } finally {
+                  setBulkBusy(false);
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Set Installed
+            </button>
+            <button
+              disabled={bulkBusy}
+              onClick={async () => {
+                setBulkBusy(true);
+                try {
+                  await bulkUpdateDeviceStatus({
+                    mcids: selectedMcids,
+                    newStatus: 'Maintenance',
+                    technicianEmail: activeEmail,
+                  });
+                  setSelectedMcids([]);
+                } finally {
+                  setBulkBusy(false);
+                }
+              }}
+              className="px-3 py-1.5 rounded-lg bg-amber-600/80 hover:bg-amber-500 disabled:opacity-50 text-white text-xs font-semibold transition-colors cursor-pointer"
+            >
+              Set Maintenance
+            </button>
+            <button
+              onClick={() => setSelectedMcids([])}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition-colors cursor-pointer"
+            >
+              Batal
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* Content */}
       {filteredDevices.length === 0 ? (
         <div className="p-8 sm:p-12 text-center flex flex-col items-center justify-center">
@@ -551,7 +629,25 @@ export function DeviceList({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-800/80 bg-slate-950/40 text-[11px] font-semibold text-slate-400 uppercase tracking-wider">
-                  <th className="py-3 px-4 sm:px-6">Mesin & MCID</th>
+                  <th className="py-3 pl-4 pr-2 w-9">
+                    <input
+                      type="checkbox"
+                      checked={
+                        filteredDevices.length > 0 &&
+                        filteredDevices.every((d) => selectedMcids.includes(d.mcid))
+                      }
+                      onChange={(e) => {
+                        if (e.target.checked) {
+                          setSelectedMcids(filteredDevices.map((d) => d.mcid));
+                        } else {
+                          setSelectedMcids([]);
+                        }
+                      }}
+                      className="rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500/40 cursor-pointer"
+                      title="Pilih Semua"
+                    />
+                  </th>
+                  <th className="py-3 px-4">Mesin & MCID</th>
                   <th className="py-3 px-4">MAC Address IoT</th>
                   <th className="py-3 px-4">Lokasi & Factory</th>
                   <th className="py-3 px-4">Status</th>
@@ -563,14 +659,32 @@ export function DeviceList({
                 {filteredDevices.map((device) => {
                   const fac = extractFactory(device.location);
                   const facStyle = getFactoryBadgeStyle(fac);
+                  const isSelected = selectedMcids.includes(device.mcid);
+                  const isHeartbeatOnline = Boolean(
+                    device.lastSeenAt && Date.now() - new Date(device.lastSeenAt).getTime() < 5 * 60 * 1000
+                  );
 
                   return (
                     <tr
                       key={device.mcid}
-                      className="hover:bg-slate-800/30 transition-colors group"
+                      className={`hover:bg-slate-800/30 transition-colors group ${isSelected ? 'bg-cyan-950/20' : ''}`}
                     >
+                      <td className="py-3.5 pl-4 pr-2">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setSelectedMcids((prev) => [...prev, device.mcid]);
+                            } else {
+                              setSelectedMcids((prev) => prev.filter((id) => id !== device.mcid));
+                            }
+                          }}
+                          className="rounded border-slate-600 bg-slate-900 text-cyan-500 focus:ring-cyan-500/40 cursor-pointer"
+                        />
+                      </td>
                       {/* Mesin & MCID */}
-                      <td className="py-3.5 px-4 sm:px-6">
+                      <td className="py-3.5 px-4">
                         <div className="flex items-start gap-3">
                           <div className="p-2 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shrink-0 mt-0.5">
                             <Cpu className="w-4 h-4" />
@@ -645,7 +759,17 @@ export function DeviceList({
                       </td>
 
                       {/* Status Badge */}
-                      <td className="py-3.5 px-4">{getStatusBadge(device.status)}</td>
+                      <td className="py-3.5 px-4">
+                        <div className="flex flex-col items-start gap-1">
+                          {getStatusBadge(device.status)}
+                          {isHeartbeatOnline && (
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
+                              <Activity className="w-2.5 h-2.5" />
+                              Live
+                            </span>
+                          )}
+                        </div>
+                      </td>
 
                       {/* Timestamp */}
                       <td className="py-3.5 px-4 text-slate-400">
@@ -667,6 +791,24 @@ export function DeviceList({
                       {/* Aksi */}
                       <td className="py-3.5 px-4 sm:px-6 text-right">
                         <div className="flex items-center justify-end gap-1.5">
+                          {/* QR Label */}
+                          <button
+                            onClick={() => onOpenQrModal([device])}
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-emerald-600/30 text-emerald-300 border border-slate-700 hover:border-emerald-500/40 transition-colors"
+                            title="Cetak Label QR Code"
+                          >
+                            <QrCode className="w-3.5 h-3.5" />
+                          </button>
+
+                          {/* Attachments (MinIO) */}
+                          <button
+                            onClick={() => onOpenAttachmentsModal(device)}
+                            className="p-1.5 rounded-lg bg-slate-800 hover:bg-purple-600/30 text-purple-300 border border-slate-700 hover:border-purple-500/40 transition-colors"
+                            title="Foto Bukti & Lampiran (MinIO S3)"
+                          >
+                            <Paperclip className="w-3.5 h-3.5" />
+                          </button>
+
                           {/* EDIT (CRUD) Button */}
                           <button
                             onClick={() => onOpenEditModal(device)}

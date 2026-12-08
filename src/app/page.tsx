@@ -14,6 +14,7 @@ import {
   Cpu,
   Calendar,
   Zap,
+  BarChart3,
 } from 'lucide-react';
 import { Device, InstallationHistory, DeviceStatus, InstallationPlan } from '@/types';
 import {
@@ -41,6 +42,9 @@ import { CreatePlanModal } from '@/components/CreatePlanModal';
 import { EditPlanModal } from '@/components/EditPlanModal';
 import { MapDeviceModal } from '@/components/MapDeviceModal';
 import { DatabaseOptimizerModal } from '@/components/DatabaseOptimizerModal';
+import { QrLabelModal } from '@/components/QrLabelModal';
+import { DeviceAttachmentsModal } from '@/components/DeviceAttachmentsModal';
+import { AnalyticsView } from '@/components/AnalyticsView';
 import { formatDate } from '@/lib/utils';
 
 export default function Home() {
@@ -51,7 +55,7 @@ export default function Home() {
   });
 
   // View mode
-  const [activeView, setActiveView] = useState<'registry' | 'planning'>('registry');
+  const [activeView, setActiveView] = useState<'registry' | 'planning' | 'analytics'>('registry');
 
   // Data states
   const [devices, setDevices] = useState<Device[]>([]);
@@ -74,6 +78,10 @@ export default function Home() {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isDbOptimizerOpen, setIsDbOptimizerOpen] = useState(false);
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
+  const [qrDevices, setQrDevices] = useState<Device[]>([]);
+  const [isAttachmentsModalOpen, setIsAttachmentsModalOpen] = useState(false);
+  const [selectedAttachmentDevice, setSelectedAttachmentDevice] = useState<Device | null>(null);
 
   // Planning modals state
   const [isImportPlanOpen, setIsImportPlanOpen] = useState(false);
@@ -117,15 +125,15 @@ export default function Home() {
     };
   }, []);
 
-  // 2. Lazy-load history only when HistoryModal or ExportModal is active (saves thousands of D1 rows read)
+  // 2. Lazy-load history only when HistoryModal, ExportModal, or AnalyticsView is active
   useEffect(() => {
-    if (isHistoryModalOpen || isExportModalOpen) {
+    if (isHistoryModalOpen || isExportModalOpen || activeView === 'analytics') {
       const unsubHistory = subscribeHistory((hist) => {
         setHistory(hist);
       });
       return () => unsubHistory();
     }
-  }, [isHistoryModalOpen, isExportModalOpen]);
+  }, [isHistoryModalOpen, isExportModalOpen, activeView]);
 
   // Handlers for Scanner
   const handleOpenScannerForInstall = (field: 'mcid' | 'mac') => {
@@ -309,10 +317,32 @@ export default function Home() {
                 </span>
               )}
             </button>
+
+            <button
+              onClick={() => setActiveView('analytics')}
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+                activeView === 'analytics'
+                  ? 'bg-slate-800 text-emerald-400 shadow-sm border border-emerald-500/30'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+            >
+              <BarChart3 className="w-4 h-4" />
+              <span>Analytics</span>
+            </button>
           </div>
 
           <div className="hidden sm:flex items-center gap-2 text-xs text-slate-400 pr-2">
-            {activeView === 'planning' ? (
+            {activeView === 'analytics' ? (
+          <AnalyticsView
+            devices={devices}
+            plans={plans}
+            history={history}
+            onSelectFactory={(factory) => {
+              setFactoryFilter(factory);
+              setActiveView('registry');
+            }}
+          />
+        ) : activeView === 'planning' ? (
               <span className="text-[11px] text-slate-400">
                 Pilih mesin di list lalu klik <strong className="text-cyan-400">&quot;Pasang IoT (Input MAC)&quot;</strong>
               </span>
@@ -325,7 +355,17 @@ export default function Home() {
         </div>
 
         {/* View Content: Planning or Registry */}
-        {activeView === 'planning' ? (
+        {activeView === 'analytics' ? (
+          <AnalyticsView
+            devices={devices}
+            plans={plans}
+            history={history}
+            onSelectFactory={(factory) => {
+              setFactoryFilter(factory);
+              setActiveView('registry');
+            }}
+          />
+        ) : activeView === 'planning' ? (
           <PlanningList
             plans={plans}
             onOpenCreateModal={() => setIsCreatePlanOpen(true)}
@@ -431,6 +471,14 @@ export default function Home() {
                     setScannedForInstall(null);
                     setIsInstallModalOpen(true);
                   }}
+                  onOpenQrModal={(selected) => {
+                    setQrDevices(selected);
+                    setIsQrModalOpen(true);
+                  }}
+                  onOpenAttachmentsModal={(dev) => {
+                    setSelectedAttachmentDevice(dev);
+                    setIsAttachmentsModalOpen(true);
+                  }}
                 />
               </div>
 
@@ -525,7 +573,17 @@ export default function Home() {
           <span className="text-[10px] font-medium">Scan MAC</span>
         </button>
 
-        {activeView === 'planning' ? (
+        {activeView === 'analytics' ? (
+          <AnalyticsView
+            devices={devices}
+            plans={plans}
+            history={history}
+            onSelectFactory={(factory) => {
+              setFactoryFilter(factory);
+              setActiveView('registry');
+            }}
+          />
+        ) : activeView === 'planning' ? (
           <button
             onClick={() => setIsCreatePlanOpen(true)}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-semibold text-xs shadow-lg shadow-cyan-950/40 active:scale-95 transition-transform"
@@ -546,7 +604,17 @@ export default function Home() {
           </button>
         )}
 
-        {activeView === 'planning' ? (
+        {activeView === 'analytics' ? (
+          <AnalyticsView
+            devices={devices}
+            plans={plans}
+            history={history}
+            onSelectFactory={(factory) => {
+              setFactoryFilter(factory);
+              setActiveView('registry');
+            }}
+          />
+        ) : activeView === 'planning' ? (
           <button
             onClick={() => setIsImportPlanOpen(true)}
             className="flex flex-col items-center gap-1 px-3 py-1.5 text-slate-300 hover:text-emerald-400 active:scale-95 transition-transform"
@@ -697,6 +765,23 @@ export default function Home() {
         onClose={() => setIsDbOptimizerOpen(false)}
         syncStatus={dbSync}
         onStatusUpdated={(st) => setDbSync(st)}
+      />
+
+      {/* 15. QR Code Label Generator & Batch Print Modal */}
+      <QrLabelModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
+        devices={qrDevices}
+      />
+
+      {/* 16. Device Attachments & Photo Proof Modal (MinIO S3) */}
+      <DeviceAttachmentsModal
+        isOpen={isAttachmentsModalOpen}
+        onClose={() => {
+          setIsAttachmentsModalOpen(false);
+          setSelectedAttachmentDevice(null);
+        }}
+        device={selectedAttachmentDevice}
       />
     </div>
   );

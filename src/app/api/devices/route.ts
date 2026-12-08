@@ -13,6 +13,9 @@ interface DeviceRow {
   updated_at: string;
   notes: string | null;
   last_technician: string | null;
+  last_seen_at: string | null;
+  ip_address: string | null;
+  firmware_version: string | null;
 }
 
 export const dynamic = 'force-dynamic';
@@ -22,7 +25,7 @@ export async function GET() {
     // SWR in-memory cache: 25s TTL, auto-purged on any device mutation (saves up to 98% D1 rows read)
     const { results, fromCache } = await cachedQueryD1<DeviceRow>(
       'devices_all',
-      `SELECT mcid, mac_address, normalized_mac, machine_model, location, status, installed_at, updated_at, notes, last_technician
+      `SELECT mcid, mac_address, normalized_mac, machine_model, location, status, installed_at, updated_at, notes, last_technician, last_seen_at, ip_address, firmware_version
        FROM devices
        ORDER BY updated_at DESC`,
       [],
@@ -41,6 +44,9 @@ export async function GET() {
       updatedAt: row.updated_at,
       notes: row.notes || undefined,
       lastTechnician: row.last_technician || undefined,
+      lastSeenAt: row.last_seen_at || undefined,
+      ipAddress: row.ip_address || undefined,
+      firmwareVersion: row.firmware_version || undefined,
     }));
 
     return NextResponse.json({

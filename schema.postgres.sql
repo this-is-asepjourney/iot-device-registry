@@ -13,8 +13,16 @@ CREATE TABLE IF NOT EXISTS devices (
   installed_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   notes TEXT,
-  last_technician TEXT
+  last_technician TEXT,
+  last_seen_at TEXT,
+  ip_address TEXT,
+  firmware_version TEXT
 );
+
+-- Pastikan kolom telemetry/heartbeat tersedia pada tabel existing
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS last_seen_at TEXT;
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS ip_address TEXT;
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS firmware_version TEXT;
 
 -- 2. Tabel mac_index: Menjamin aturan 1-to-1 (1 MAC hanya boleh aktif di 1 MCID)
 CREATE TABLE IF NOT EXISTS mac_index (
@@ -69,3 +77,18 @@ CREATE TABLE IF NOT EXISTS installation_plans (
 CREATE INDEX IF NOT EXISTS idx_plans_mcid ON installation_plans(mcid);
 CREATE INDEX IF NOT EXISTS idx_plans_status ON installation_plans(status);
 CREATE INDEX IF NOT EXISTS idx_plans_status_created ON installation_plans(status, created_at DESC);
+
+-- 5. Tabel device_attachments: Metadata foto bukti instalasi & dokumen di MinIO S3
+CREATE TABLE IF NOT EXISTS device_attachments (
+  id TEXT PRIMARY KEY,
+  mcid TEXT NOT NULL,
+  file_name TEXT NOT NULL,
+  mime_type TEXT NOT NULL,
+  file_size INTEGER NOT NULL,
+  object_key TEXT NOT NULL,
+  caption TEXT,
+  uploaded_by TEXT,
+  uploaded_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_attachments_mcid ON device_attachments(mcid, uploaded_at DESC);

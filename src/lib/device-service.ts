@@ -13,6 +13,8 @@ import {
   CompletePlanPayload,
   ImportPlansPayload,
   ImportPlansResult,
+  BulkStatusPayload,
+  DeviceAttachment,
 } from '@/types';
 
 type Listener = () => void;
@@ -450,5 +452,67 @@ export async function syncPlansWithDevices(): Promise<{
   }
   notifyDataChange();
   return json;
+}
+
+export async function bulkUpdateDeviceStatus(payload: BulkStatusPayload): Promise<{
+  success: boolean;
+  updatedCount: number;
+  message: string;
+}> {
+  const res = await fetch('/api/devices/bulk-status', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json();
+  if (!json.success) {
+    throw new Error(json.error || 'Gagal memperbarui status massal.');
+  }
+  notifyDataChange();
+  return json;
+}
+
+export async function fetchDeviceAttachments(mcid: string): Promise<DeviceAttachment[]> {
+  const res = await fetch(`/api/attachments?mcid=${encodeURIComponent(mcid)}`, {
+    cache: 'no-store',
+  });
+  const json = await res.json();
+  if (!json.success) {
+    throw new Error(json.error || 'Gagal memuat lampiran perangkat.');
+  }
+  return json.data || [];
+}
+
+export async function uploadDeviceAttachment(params: {
+  mcid: string;
+  file: File;
+  caption?: string;
+  uploadedBy?: string;
+}): Promise<DeviceAttachment> {
+  const form = new FormData();
+  form.append('mcid', params.mcid);
+  form.append('file', params.file);
+  if (params.caption) form.append('caption', params.caption);
+  if (params.uploadedBy) form.append('uploadedBy', params.uploadedBy);
+
+  const res = await fetch('/api/attachments', {
+    method: 'POST',
+    body: form,
+  });
+  const json = await res.json();
+  if (!json.success) {
+    throw new Error(json.error || 'Gagal mengunggah lampiran ke MinIO.');
+  }
+  return json.data;
+}
+
+export async function deleteDeviceAttachment(id: string): Promise<void> {
+  const res = await fetch(`/api/attachments/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+  });
+  const json = await res.json();
+  if (!json.success) {
+    throw new Error(json.error || 'Gagal menghapus lampiran.');
+  }
 }
 

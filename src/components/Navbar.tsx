@@ -10,6 +10,7 @@ import {
   Menu,
   X,
   Calendar,
+  BarChart3,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 
@@ -17,8 +18,8 @@ interface NavbarProps {
   dbConnected?: boolean;
   latencyMs?: number;
   lastSyncTime?: string;
-  activeTab?: 'registry' | 'planning';
-  onTabChange?: (tab: 'registry' | 'planning') => void;
+  activeTab?: 'registry' | 'planning' | 'analytics';
+  onTabChange?: (tab: 'registry' | 'planning' | 'analytics') => void;
   pendingPlanCount?: number;
   onOpenInstallModal: () => void;
   onOpenExportModal: () => void;
@@ -133,6 +134,18 @@ export function Navbar({
                     {pendingPlanCount}
                   </span>
                 )}
+              </button>
+
+              <button
+                onClick={() => onTabChange?.('analytics')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
+                  activeTab === 'analytics'
+                    ? 'bg-slate-800 text-emerald-400 shadow-sm border border-emerald-500/20'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <BarChart3 className="w-3.5 h-3.5" />
+                <span>Analytics</span>
               </button>
             </div>
 
@@ -257,6 +270,21 @@ export function Navbar({
                     {pendingPlanCount}
                   </span>
                 )}
+              </button>
+
+              <button
+                onClick={() => {
+                  onTabChange?.('analytics');
+                  setMobileMenuOpen(false);
+                }}
+                className={`flex items-center justify-center gap-1.5 p-2 rounded-lg text-xs font-semibold transition-colors ${
+                  activeTab === 'analytics'
+                    ? 'bg-slate-800 text-emerald-400 border border-emerald-500/20'
+                    : 'text-slate-400'
+                }`}
+              >
+                <BarChart3 className="w-4 h-4" />
+                <span>Analytics</span>
               </button>
             </div>
             <div className="p-3 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between">
