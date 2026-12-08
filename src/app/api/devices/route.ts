@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { cachedQueryD1, isCloudflareD1Configured } from '@/lib/d1';
+import { cachedQueryD1, isCloudflareD1Configured, isPostgresConfigured } from '@/lib/d1';
 import { Device } from '@/types';
 
 interface DeviceRow {
@@ -47,7 +47,11 @@ export async function GET() {
       success: true,
       data: formattedDevices,
       cached: Boolean(fromCache),
-      engine: isCloudflareD1Configured ? 'cloud-remote' : 'local-engine',
+      engine: isPostgresConfigured
+        ? 'postgres'
+        : isCloudflareD1Configured
+          ? 'cloud-remote'
+          : 'local-engine',
     });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : String(error);

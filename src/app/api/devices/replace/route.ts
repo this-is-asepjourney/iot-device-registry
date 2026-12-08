@@ -79,7 +79,13 @@ export async function POST(request: Request) {
         params: [oldNormMac],
       },
       {
-        sql: `INSERT OR REPLACE INTO mac_index (normalized_mac, mcid, mac_address, status, updated_at) VALUES (?, ?, ?, 'active', ?)`,
+        sql: `INSERT INTO mac_index (normalized_mac, mcid, mac_address, status, updated_at)
+              VALUES (?, ?, ?, 'active', ?)
+              ON CONFLICT (normalized_mac) DO UPDATE SET
+                mcid = EXCLUDED.mcid,
+                mac_address = EXCLUDED.mac_address,
+                status = EXCLUDED.status,
+                updated_at = EXCLUDED.updated_at`,
         params: [normNewMac, normMcid, formattedNewMac, now],
       },
       {

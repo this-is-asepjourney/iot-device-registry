@@ -80,7 +80,18 @@ export async function POST(request: Request) {
     // Insert into devices first (parent), then mac_index (child referencing devices.mcid), then history
     await executeD1Batch([
       {
-        sql: `INSERT OR REPLACE INTO devices (mcid, mac_address, normalized_mac, machine_model, location, status, installed_at, updated_at, notes, last_technician) VALUES (?, ?, ?, ?, ?, 'Installed', ?, ?, ?, ?)`,
+        sql: `INSERT INTO devices (mcid, mac_address, normalized_mac, machine_model, location, status, installed_at, updated_at, notes, last_technician)
+              VALUES (?, ?, ?, ?, ?, 'Installed', ?, ?, ?, ?)
+              ON CONFLICT (mcid) DO UPDATE SET
+                mac_address = EXCLUDED.mac_address,
+                normalized_mac = EXCLUDED.normalized_mac,
+                machine_model = EXCLUDED.machine_model,
+                location = EXCLUDED.location,
+                status = EXCLUDED.status,
+                installed_at = EXCLUDED.installed_at,
+                updated_at = EXCLUDED.updated_at,
+                notes = EXCLUDED.notes,
+                last_technician = EXCLUDED.last_technician`,
         params: [
           normMcid,
           formattedMac,
@@ -94,7 +105,13 @@ export async function POST(request: Request) {
         ],
       },
       {
-        sql: `INSERT OR REPLACE INTO mac_index (normalized_mac, mcid, mac_address, status, updated_at) VALUES (?, ?, ?, 'active', ?)`,
+        sql: `INSERT INTO mac_index (normalized_mac, mcid, mac_address, status, updated_at)
+              VALUES (?, ?, ?, 'active', ?)
+              ON CONFLICT (normalized_mac) DO UPDATE SET
+                mcid = EXCLUDED.mcid,
+                mac_address = EXCLUDED.mac_address,
+                status = EXCLUDED.status,
+                updated_at = EXCLUDED.updated_at`,
         params: [normMac, normMcid, formattedMac, now],
       },
       {

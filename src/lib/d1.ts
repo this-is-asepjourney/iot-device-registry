@@ -1,21 +1,92 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { Pool } from 'pg';
 import { Device, InstallationHistory, InstallationPlan } from '@/types';
 
 // ==========================================
 // CONFIGURATION & MODE DETECTION
 // ==========================================
+const databaseUrl = process.env.DATABASE_URL || '';
+const pgHost = process.env.POSTGRES_HOST || '';
+const pgPort = parseInt(process.env.POSTGRES_PORT || '5432', 10);
+const pgUser = process.env.POSTGRES_USER || '';
+const pgPassword = process.env.POSTGRES_PASSWORD || '';
+const pgDatabase = process.env.POSTGRES_DB || '';
+const pgSsl = process.env.POSTGRES_SSL === 'true';
+
+export const isPostgresConfigured = Boolean(
+  databaseUrl || (pgUser && pgDatabase)
+);
+
 const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || '';
 const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID || '';
 const apiToken = process.env.CLOUDFLARE_API_TOKEN || '';
 
 export const isCloudflareD1Configured = Boolean(
+  !isPostgresConfigured &&
   accountId &&
   databaseId &&
   apiToken &&
   accountId !== 'REPLACE_WITH_YOUR_ACCOUNT_ID' &&
   databaseId !== 'REPLACE_WITH_YOUR_D1_DATABASE_ID'
 );
+
+const globalForPg = globalThis as unknown as { __iotPgPool?: Pool };
+
+function getPgPool(): Pool {
+  if (globalForPg.__iotPgPool) {
+    return globalForPg.__iotPgPool;
+  }
+
+  const pool = databaseUrl
+    ? new Pool({
+        connectionString: databaseUrl,
+        ssl: pgSsl ? { rejectUnauthorized: false } : undefined,
+        max: 10,
+      })
+    : new Pool({
+        host: pgHost || 'localhost',
+        port: Number.isNaN(pgPort) ? 5432 : pgPort,
+        user: pgUser,
+        password: pgPassword,
+        database: pgDatabase,
+        ssl: pgSsl ? { rejectUnauthorized: false } : undefined,
+        max: 10,
+      });
+
+  globalForPg.__iotPgPool = pool;
+  return pool;
+}
+
+/**
+ * Converts SQLite-style `?` placeholders to PostgreSQL `$1, $2, ...`
+ * while ignoring `?` inside single-quoted string literals.
+ */
+function convertPlaceholdersToPg(sql: string): string {
+  let index = 0;
+  let inSingleQuote = false;
+  let result = '';
+
+  for (let i = 0; i < sql.length; i++) {
+    const ch = sql[i];
+    if (ch === "'") {
+      if (inSingleQuote && sql[i + 1] === "'") {
+        result += "''";
+        i++;
+        continue;
+      }
+      inSingleQuote = !inSingleQuote;
+      result += ch;
+    } else if (ch === '?' && !inSingleQuote) {
+      index++;
+      result += `$${index}`;
+    } else {
+      result += ch;
+    }
+  }
+
+  return result;
+}
 
 // ==========================================
 // LOCAL D1 SQLITE INSTANCE (FALLBACK & DEV)
@@ -360,7 +431,11 @@ export function getD1PerformanceMetrics() {
     hitRate,
     ecoMode: true,
     activeCacheEntries: d1MemoryCache.size,
-    engine: isCloudflareD1Configured ? 'cloud-remote' : 'local-engine',
+    engine: isPostgresConfigured
+      ? 'postgres'
+      : isCloudflareD1Configured
+        ? 'cloud-remote'
+        : 'local-engine',
   };
 }
 
@@ -444,6 +519,19 @@ export async function queryD1<T = unknown>(
 
   if (isMutation) {
     invalidateD1Cache();
+  }
+
+  if (isPostgresConfigured) {
+    const pool = getPgPool();
+    const pgSql = convertPlaceholdersToPg(sql);
+    const res = await pool.query(pgSql, params);
+    return {
+      results: (res.rows || []) as T[],
+      success: true,
+      meta: {
+        changes: res.rowCount ?? 0,
+      },
+    };
   }
 
   if (isCloudflareD1Configured) {
@@ -535,6 +623,26 @@ export async function queryD1<T = unknown>(
 export async function executeD1Batch(
   statements: { sql: string; params?: (string | number | boolean | null)[] }[]
 ): Promise<boolean> {
+  if (isPostgresConfigured) {
+    const pool = getPgPool();
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      for (const stmt of statements) {
+        const pgSql = convertPlaceholdersToPg(stmt.sql);
+        await client.query(pgSql, stmt.params || []);
+      }
+      await client.query('COMMIT');
+      invalidateD1Cache();
+      return true;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {
+      client.release();
+    }
+  }
+
   if (isCloudflareD1Configured) {
     const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`;
     for (const stmt of statements) {
