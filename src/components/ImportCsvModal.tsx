@@ -397,7 +397,7 @@ export function ImportCsvModal({
                   Import Perangkat Masal (Batch CSV)
                 </h3>
                 <p className="text-[11px] sm:text-xs text-slate-400 truncate">
-                  Daftarkan atau petakan ulang perangkat IoT sekaligus ke Cloudflare D1
+                  Daftarkan atau petakan ulang perangkat IoT sekaligus ke PostgreSQL
                 </p>
               </div>
             </div>

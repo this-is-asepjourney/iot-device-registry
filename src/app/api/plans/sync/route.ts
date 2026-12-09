@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { queryD1, executeD1Batch, isCloudflareD1Configured } from '@/lib/d1';
+import { queryD1, executeD1Batch, isPostgresConfigured } from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
 
@@ -90,7 +90,7 @@ export async function POST() {
         syncedCount > 0
           ? `Sinkronisasi berhasil: ${syncedCount} rencana otomatis ditandai Selesai (Installed) karena perangkat IoT sudah terpasang di mesin.`
           : 'Semua rencana berstatus Planned saat ini belum memiliki modul IoT yang terpasang di daftar perangkat.',
-      engine: isCloudflareD1Configured ? 'cloud-remote' : 'local-engine',
+      engine: isPostgresConfigured ? 'postgres' : 'local-engine',
     });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : String(error);

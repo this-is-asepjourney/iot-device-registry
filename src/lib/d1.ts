@@ -18,19 +18,6 @@ export const isPostgresConfigured = Boolean(
   databaseUrl || (pgUser && pgDatabase)
 );
 
-const accountId = process.env.CLOUDFLARE_ACCOUNT_ID || '';
-const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID || '';
-const apiToken = process.env.CLOUDFLARE_API_TOKEN || '';
-
-export const isCloudflareD1Configured = Boolean(
-  !isPostgresConfigured &&
-  accountId &&
-  databaseId &&
-  apiToken &&
-  accountId !== 'REPLACE_WITH_YOUR_ACCOUNT_ID' &&
-  databaseId !== 'REPLACE_WITH_YOUR_D1_DATABASE_ID'
-);
-
 const globalForPg = globalThis as unknown as { __iotPgPool?: Pool };
 
 function getPgPool(): Pool {
@@ -431,11 +418,7 @@ export function getD1PerformanceMetrics() {
     hitRate,
     ecoMode: true,
     activeCacheEntries: d1MemoryCache.size,
-    engine: isPostgresConfigured
-      ? 'postgres'
-      : isCloudflareD1Configured
-        ? 'cloud-remote'
-        : 'local-engine',
+    engine: isPostgresConfigured ? 'postgres' : 'local-engine',
   };
 }
 
@@ -534,40 +517,7 @@ export async function queryD1<T = unknown>(
     };
   }
 
-  if (isCloudflareD1Configured) {
-    // Remote Cloudflare D1 REST API
-    const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`;
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        sql,
-        params,
-      }),
-    });
-
-    if (!res.ok) {
-      const errText = await res.text();
-      throw new Error(`Database HTTP Error (${res.status}): ${errText}`);
-    }
-
-    const json = await res.json();
-    if (!json.success) {
-      throw new Error(json.errors?.[0]?.message || 'Query Database gagal.');
-    }
-
-    const firstResult = json.result?.[0];
-    return {
-      results: (firstResult?.results || []) as T[],
-      success: true,
-      meta: firstResult?.meta,
-    };
-  }
-
-  // Local D1 SQLite Engine via node:sqlite (or in-memory fallback)
+  // Local SQLite Engine via node:sqlite (or in-memory fallback)
   const db = getLocalDatabase();
 
   if (!db) {
@@ -641,35 +591,6 @@ export async function executeD1Batch(
     } finally {
       client.release();
     }
-  }
-
-  if (isCloudflareD1Configured) {
-    const url = `https://api.cloudflare.com/client/v4/accounts/${accountId}/d1/database/${databaseId}/query`;
-    for (const stmt of statements) {
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${apiToken}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          sql: stmt.sql,
-          params: stmt.params || [],
-        }),
-      });
-
-      if (!res.ok) {
-        const errText = await res.text();
-        throw new Error(`Database Batch Error (${res.status}): ${errText}`);
-      }
-
-      const json = await res.json();
-      if (!json.success) {
-        throw new Error(json.errors?.[0]?.message || 'Eksekusi batch database gagal.');
-      }
-    }
-    invalidateD1Cache();
-    return true;
   }
 
   // Local SQLite Atomic Transaction

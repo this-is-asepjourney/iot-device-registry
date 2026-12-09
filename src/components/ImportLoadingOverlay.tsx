@@ -43,7 +43,7 @@ const STEPS: Step[] = [
   {
     id: 3,
     label: 'Batch D1 Atomic Engine',
-    detail: 'Eksekusi transaksi SQL atomik di Cloudflare D1 Storage',
+    detail: 'Eksekusi transaksi SQL atomik di PostgreSQL Storage',
   },
   {
     id: 4,
@@ -186,7 +186,7 @@ export function ImportLoadingOverlay({
 
             <div className="flex items-center justify-between text-[11px] text-slate-500 font-mono mt-2">
               <span>Payload: {totalItems} Baris Data</span>
-              <span>{isSuccess ? '100% Tersimpan' : 'Cloudflare D1 Transaction'}</span>
+              <span>{isSuccess ? '100% Tersimpan' : 'PostgreSQL Transaction'}</span>
             </div>
           </div>
         )}

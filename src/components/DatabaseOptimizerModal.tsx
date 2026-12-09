@@ -39,7 +39,7 @@ export function DatabaseOptimizerModal({
       await clearD1Cache();
       const updated = await checkDatabaseStatus();
       if (onStatusUpdated) onStatusUpdated(updated);
-      setFlushMessage('Cache berhasil dibersihkan! Request berikutnya akan langsung membaca dari Cloudflare D1.');
+      setFlushMessage('Cache berhasil dibersihkan! Request berikutnya akan langsung membaca dari PostgreSQL.');
       setTimeout(() => setFlushMessage(null), 4000);
     } catch (err: unknown) {
       setFlushMessage(err instanceof Error ? err.message : 'Gagal membersihkan cache.');
@@ -131,7 +131,7 @@ export function DatabaseOptimizerModal({
                 <div>
                   <strong className="text-white">SWR In-Memory Query Cache (25s TTL):</strong>
                   <p className="text-slate-400 text-[11px] mt-0.5">
-                    Permintaan baca (SELECT devices & plans) disajikan langsung dari memori server (<span className="text-cyan-400">&lt;1ms</span>) sehingga tidak menguras kuota 5M Rows Read harian Cloudflare D1.
+                    Permintaan baca (SELECT devices & plans) disajikan langsung dari memori server (<span className="text-cyan-400">&lt;1ms</span>) sehingga tidak membebani query berulang ke PostgreSQL.
                   </p>
                 </div>
               </div>

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { cachedQueryD1, queryD1, isCloudflareD1Configured, isPostgresConfigured } from '@/lib/d1';
+import { cachedQueryD1, queryD1, isPostgresConfigured } from '@/lib/d1';
 import { normalizeMcid } from '@/lib/utils';
 import { InstallationPlan, CreatePlanPayload } from '@/types';
 
@@ -58,11 +58,7 @@ export async function GET() {
       success: true,
       data: formattedPlans,
       cached: Boolean(fromCache),
-      engine: isPostgresConfigured
-        ? 'postgres'
-        : isCloudflareD1Configured
-          ? 'cloud-remote'
-          : 'local-engine',
+      engine: isPostgresConfigured ? 'postgres' : 'local-engine',
     });
   } catch (error: unknown) {
     const msg = error instanceof Error ? error.message : String(error);

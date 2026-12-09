@@ -350,7 +350,7 @@ export default function Home() {
               </span>
             ) : (
               <span className="text-[11px] text-slate-400">
-                Data perangkat terdaftar di Cloudflare D1 / SQLite
+                Data perangkat terdaftar di PostgreSQL
               </span>
             )}
           </div>
