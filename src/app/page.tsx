@@ -22,6 +22,7 @@ import {
   subscribeHistory,
   subscribePlans,
   checkDatabaseStatus,
+  notifyDataChange,
   DatabaseSyncStatus,
 } from '@/lib/device-service';
 import { Navbar } from '@/components/Navbar';
@@ -101,6 +102,7 @@ export default function Home() {
 
   const refreshSync = () => {
     checkDatabaseStatus().then((st) => setDbSync(st));
+    notifyDataChange();
   };
 
   // 1. Subscribe to Devices and Plans (Adaptive SWR & Visibility-Aware)
