@@ -1,12 +1,19 @@
 import { NextResponse } from 'next/server';
-import { cachedQueryD1, resetLocalDatabase, getD1PerformanceMetrics, invalidateD1Cache } from '@/lib/d1';
+import {
+  cachedQueryD1,
+  resetLocalDatabase,
+  getD1PerformanceMetrics,
+  invalidateD1Cache,
+  getDatabaseConnectionInfo,
+} from '@/lib/d1';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const startTime = Date.now();
+  const connInfo = getDatabaseConnectionInfo();
   try {
-    // Ping with 30s TTL cache: prevents hammering D1 with ping checks
+    // Ping with 30s TTL cache: prevents hammering DB with ping checks
     await cachedQueryD1('d1_ping_check', 'SELECT 1 as ping;', [], 30);
     const latencyMs = Date.now() - startTime;
     const metrics = getD1PerformanceMetrics();
@@ -15,6 +22,8 @@ export async function GET() {
       success: true,
       connected: true,
       syncStatus: 'synced',
+      engine: connInfo.engine,
+      target: connInfo.target,
       latencyMs,
       timestamp: new Date().toISOString(),
       metrics,
@@ -26,6 +35,8 @@ export async function GET() {
         success: false,
         connected: false,
         syncStatus: 'disconnected',
+        engine: connInfo.engine,
+        target: connInfo.target,
         error: msg,
         metrics: getD1PerformanceMetrics(),
       },

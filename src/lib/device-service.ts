@@ -69,6 +69,9 @@ export interface DatabaseSyncStatus {
   connected: boolean;
   latencyMs?: number;
   lastSyncTime: string;
+  engine?: string;
+  target?: string;
+  error?: string;
   metrics?: D1EcoMetrics;
 }
 
@@ -83,12 +86,16 @@ export async function checkDatabaseStatus(): Promise<DatabaseSyncStatus> {
       connected: Boolean(json.connected),
       latencyMs: json.latencyMs,
       lastSyncTime: new Date().toLocaleTimeString('id-ID'),
+      engine: json.engine,
+      target: json.target,
+      error: json.error,
       metrics: json.metrics,
     };
-  } catch {
+  } catch (err: unknown) {
     return {
       connected: false,
       lastSyncTime: new Date().toLocaleTimeString('id-ID'),
+      error: err instanceof Error ? err.message : 'Tidak dapat menghubungi server API.',
     };
   }
 }

@@ -59,7 +59,7 @@ export function DatabaseOptimizerModal({
             </div>
             <div>
               <h3 className="font-bold text-base text-white flex items-center gap-2">
-                <span>D1 Database Optimizer & Eco-Engine</span>
+                                <span>PostgreSQL Cache Optimizer &amp; Eco-Engine</span>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                   AKTIF
                 </span>

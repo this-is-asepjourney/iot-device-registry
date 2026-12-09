@@ -234,23 +234,42 @@ export default function Home() {
 
             <div>
               <div className="flex items-center gap-2">
-                <h4 className="text-xs sm:text-sm font-semibold text-slate-100 flex items-center gap-2">
-                  <span>{dbSync.connected ? 'Database Terhubung & Sinkron' : 'Menghubungkan ke Database...'}</span>
+                <h4 className="text-xs sm:text-sm font-semibold text-slate-100 flex items-center gap-2 flex-wrap">
+                  <span>
+                    {dbSync.connected
+                      ? dbSync.engine === 'postgres'
+                        ? 'PostgreSQL Terhubung & Sinkron'
+                        : 'Database Lokal Terhubung'
+                      : dbSync.error
+                        ? 'Gagal Terhubung ke PostgreSQL Server'
+                        : 'Menghubungkan ke PostgreSQL Server...'}
+                  </span>
                   <span
                     className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border ${
                       dbSync.connected
                         ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                        : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                        : dbSync.error
+                          ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                          : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
                     }`}
                   >
-                    {dbSync.connected ? 'ONLINE' : 'CONNECTING'}
+                    {dbSync.connected ? 'ONLINE' : dbSync.error ? 'DISCONNECTED' : 'CONNECTING'}
                   </span>
+                  {dbSync.target && (
+                    <span className="text-[10px] font-mono text-cyan-300 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">
+                      {dbSync.target}
+                    </span>
+                  )}
                 </h4>
               </div>
               <p className="text-[11px] text-slate-400 mt-0.5 flex items-center gap-2 flex-wrap">
-                <span>Integritas pemetaan 1-to-1 mesin dan modul IoT tersimpan aman secara terpusat.</span>
+                {dbSync.error ? (
+                  <span className="text-rose-400 font-mono">{dbSync.error}</span>
+                ) : (
+                  <span>Integritas pemetaan 1-to-1 mesin dan modul IoT tersimpan aman di PostgreSQL.</span>
+                )}
                 {dbSync.lastSyncTime && (
-                  <span className="text-slate-500 text-[10px] hidden sm:inline">• Terakhir disinkronkan: {dbSync.lastSyncTime}</span>
+                  <span className="text-slate-500 text-[10px] hidden sm:inline">• Terakhir dicek: {dbSync.lastSyncTime}</span>
                 )}
               </p>
             </div>
@@ -266,7 +285,7 @@ export default function Home() {
                 title="Buka panel D1 Database Optimizer & Eco-Engine"
               >
                 <Zap className="w-3.5 h-3.5 text-cyan-400 group-hover:scale-110 transition-transform" />
-                <span className="hidden xs:inline">D1 Eco</span>
+                <span className="hidden xs:inline">PG Cache</span>
                 <span className="font-bold text-emerald-400">{dbSync.metrics.hitRate}</span>
               </button>
             )}

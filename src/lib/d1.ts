@@ -30,6 +30,7 @@ function getPgPool(): Pool {
         connectionString: databaseUrl,
         ssl: pgSsl ? { rejectUnauthorized: false } : undefined,
         max: 10,
+        connectionTimeoutMillis: 5000,
       })
     : new Pool({
         host: pgHost || 'localhost',
@@ -39,10 +40,35 @@ function getPgPool(): Pool {
         database: pgDatabase,
         ssl: pgSsl ? { rejectUnauthorized: false } : undefined,
         max: 10,
+        connectionTimeoutMillis: 5000,
       });
 
   globalForPg.__iotPgPool = pool;
   return pool;
+}
+
+export function getDatabaseConnectionInfo() {
+  if (!isPostgresConfigured) {
+    return {
+      engine: 'local-engine',
+      target: 'data/iot-registry.sqlite (fallback)',
+    };
+  }
+  if (databaseUrl) {
+    try {
+      const u = new URL(databaseUrl);
+      return {
+        engine: 'postgres',
+        target: `${u.hostname}:${u.port || '5432'}${u.pathname}`,
+      };
+    } catch {
+      return { engine: 'postgres', target: 'DATABASE_URL' };
+    }
+  }
+  return {
+    engine: 'postgres',
+    target: `${pgHost || 'localhost'}:${Number.isNaN(pgPort) ? 5432 : pgPort}/${pgDatabase}`,
+  };
 }
 
 /**
