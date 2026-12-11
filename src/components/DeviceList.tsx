@@ -20,7 +20,6 @@ import {
   SlidersHorizontal,
   QrCode,
   Paperclip,
-  Activity,
 } from 'lucide-react';
 import { Device, DeviceStatus, FACTORY_LIST } from '@/types';
 import { bulkUpdateDeviceStatus } from '@/lib/device-service';
@@ -660,9 +659,6 @@ export function DeviceList({
                   const fac = extractFactory(device.location);
                   const facStyle = getFactoryBadgeStyle(fac);
                   const isSelected = selectedMcids.includes(device.mcid);
-                  const isHeartbeatOnline = Boolean(
-                    device.lastSeenAt && Date.now() - new Date(device.lastSeenAt).getTime() < 5 * 60 * 1000
-                  );
 
                   return (
                     <tr
@@ -759,17 +755,7 @@ export function DeviceList({
                       </td>
 
                       {/* Status Badge */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-col items-start gap-1">
-                          {getStatusBadge(device.status)}
-                          {isHeartbeatOnline && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
-                              <Activity className="w-2.5 h-2.5" />
-                              Live
-                            </span>
-                          )}
-                        </div>
-                      </td>
+                      <td className="py-3.5 px-4">{getStatusBadge(device.status)}</td>
 
                       {/* Timestamp */}
                       <td className="py-3.5 px-4 text-slate-400">

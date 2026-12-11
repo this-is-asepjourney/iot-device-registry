@@ -13,49 +13,22 @@ interface DeviceRow {
   updated_at: string;
   notes: string | null;
   last_technician: string | null;
-  last_seen_at: string | null;
-  ip_address: string | null;
-  firmware_version: string | null;
 }
 
 export const dynamic = 'force-dynamic';
 
 export async function GET() {
   try {
-    // SWR in-memory cache: 25s TTL, auto-purged on any device mutation (saves up to 98% D1 rows read)
-    let results: DeviceRow[] = [];
-    let fromCache = false;
-
-    try {
-      const res = await cachedQueryD1<DeviceRow>(
-        'devices_all',
-        `SELECT mcid, mac_address, normalized_mac, machine_model, location, status, installed_at, updated_at, notes, last_technician, last_seen_at, ip_address, firmware_version
-         FROM devices
-         ORDER BY updated_at DESC`,
-        [],
-        25,
-        ['devices']
-      );
-      results = res.results;
-      fromCache = Boolean(res.fromCache);
-    } catch (colErr: unknown) {
-      const msg = colErr instanceof Error ? colErr.message : String(colErr);
-      if (msg.includes('no such column') || msg.includes('does not exist')) {
-        const fallback = await cachedQueryD1<DeviceRow>(
-          'devices_all_compat',
-          `SELECT mcid, mac_address, normalized_mac, machine_model, location, status, installed_at, updated_at, notes, last_technician, NULL as last_seen_at, NULL as ip_address, NULL as firmware_version
-           FROM devices
-           ORDER BY updated_at DESC`,
-          [],
-          25,
-          ['devices']
-        );
-        results = fallback.results;
-        fromCache = Boolean(fallback.fromCache);
-      } else {
-        throw colErr;
-      }
-    }
+    // SWR in-memory cache: 25s TTL, auto-purged on any device mutation
+    const { results, fromCache } = await cachedQueryD1<DeviceRow>(
+      'devices_all',
+      `SELECT mcid, mac_address, normalized_mac, machine_model, location, status, installed_at, updated_at, notes, last_technician
+       FROM devices
+       ORDER BY updated_at DESC`,
+      [],
+      25,
+      ['devices']
+    );
 
     const formattedDevices: Device[] = results.map((row) => ({
       mcid: row.mcid,
@@ -68,9 +41,6 @@ export async function GET() {
       updatedAt: row.updated_at,
       notes: row.notes || undefined,
       lastTechnician: row.last_technician || undefined,
-      lastSeenAt: row.last_seen_at || undefined,
-      ipAddress: row.ip_address || undefined,
-      firmwareVersion: row.firmware_version || undefined,
     }));
 
     return NextResponse.json({

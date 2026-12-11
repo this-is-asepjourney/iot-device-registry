@@ -47,7 +47,7 @@ export function Navbar({
     <>
       <header className="sticky top-0 z-40 w-full border-b border-slate-800 bg-slate-950/85 backdrop-blur-md">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-14 sm:h-16">
+          <div className="flex items-center justify-between gap-3 h-14 sm:h-16">
             {/* Logo & Online Status Lamp */}
             <div className="flex items-center gap-2 sm:gap-3.5 min-w-0">
               <div className="relative p-2 sm:p-2.5 rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-600/20 border border-cyan-500/30 text-cyan-400 shadow-[0_0_15px_rgba(6,182,212,0.15)] shrink-0">
@@ -99,36 +99,36 @@ export function Navbar({
                     </div>
                   )}
                 </div>
-                <p className="text-[11px] text-slate-400 hidden lg:block truncate">
+                <p className="text-[11px] text-slate-400 hidden xl:block truncate">
                   Sistem Pemetaan Terpusat 1:1 MCID & MAC Address Perangkat Pabrik
                 </p>
               </div>
             </div>
 
             {/* Desktop View Switcher */}
-            <div className="hidden md:flex items-center rounded-xl bg-slate-900/90 p-1 border border-slate-800 text-xs">
+            <div className="hidden md:flex items-center rounded-xl bg-slate-900/90 p-1 border border-slate-800 text-xs shrink-0">
               <button
                 onClick={() => onTabChange?.('registry')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all ${
                   activeTab === 'registry'
                     ? 'bg-slate-800 text-cyan-400 shadow-sm border border-cyan-500/20'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Cpu className="w-3.5 h-3.5" />
+                <Cpu className="w-3.5 h-3.5 shrink-0" />
                 <span>IoT Registry</span>
               </button>
 
               <button
                 onClick={() => onTabChange?.('planning')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all ${
                   activeTab === 'planning'
                     ? 'bg-slate-800 text-amber-400 shadow-sm border border-amber-500/20'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <Calendar className="w-3.5 h-3.5" />
-                <span>Planning Pemasangan</span>
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                <span>Planning</span>
                 {pendingPlanCount > 0 && (
                   <span className="px-1.5 py-0.2 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                     {pendingPlanCount}
@@ -138,44 +138,44 @@ export function Navbar({
 
               <button
                 onClick={() => onTabChange?.('analytics')}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-medium whitespace-nowrap transition-all ${
                   activeTab === 'analytics'
                     ? 'bg-slate-800 text-emerald-400 shadow-sm border border-emerald-500/20'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <BarChart3 className="w-3.5 h-3.5" />
+                <BarChart3 className="w-3.5 h-3.5 shrink-0" />
                 <span>Analytics</span>
               </button>
             </div>
 
             {/* Desktop Action Buttons */}
-            <div className="hidden sm:flex items-center gap-2 sm:gap-2.5">
+            <div className="hidden sm:flex items-center gap-2 sm:gap-2.5 shrink-0">
               {/* Export CSV Button */}
               <button
                 onClick={onOpenExportModal}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/60 transition-colors active:scale-95"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium whitespace-nowrap rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700/60 transition-colors active:scale-95"
               >
-                <Download className="w-3.5 h-3.5 text-emerald-400" />
+                <Download className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>Export CSV</span>
               </button>
 
               {/* Import CSV Button */}
               <button
                 onClick={onOpenImportModal}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-cyan-950/40 hover:bg-cyan-900/50 text-cyan-300 border border-cyan-800/60 hover:border-cyan-500/70 transition-colors active:scale-95 shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold whitespace-nowrap rounded-lg bg-cyan-950/40 hover:bg-cyan-900/50 text-cyan-300 border border-cyan-800/60 hover:border-cyan-500/70 transition-colors active:scale-95 shadow-sm"
                 title="Import banyak perangkat dari file CSV"
               >
-                <UploadCloud className="w-3.5 h-3.5 text-cyan-400" />
+                <UploadCloud className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
                 <span>Import CSV</span>
               </button>
 
               {/* Install New Device Button */}
               <button
                 onClick={onOpenInstallModal}
-                className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-lg shadow-cyan-900/20 transition-all hover:shadow-cyan-900/40 active:scale-95"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap rounded-lg bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white shadow-lg shadow-cyan-900/20 transition-all hover:shadow-cyan-900/40 active:scale-95"
               >
-                <PlusCircle className="w-4 h-4" />
+                <PlusCircle className="w-4 h-4 shrink-0" />
                 <span>Instal Device</span>
               </button>
 
@@ -236,7 +236,7 @@ export function Navbar({
         <div className="sm:hidden fixed inset-x-0 top-14 z-30 bg-slate-950/95 border-b border-slate-800 p-4 backdrop-blur-xl animate-in slide-in-from-top-2 duration-150 shadow-2xl">
           <div className="space-y-3">
             {/* View Switcher in Mobile Drawer */}
-            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-900 rounded-xl border border-slate-800">
+            <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-900 rounded-xl border border-slate-800">
               <button
                 onClick={() => {
                   onTabChange?.('registry');

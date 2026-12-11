@@ -7,7 +7,7 @@ import {
   CheckCircle2,
   Wrench,
   Clock,
-  Activity,
+  TrendingUp,
   Building2,
 } from 'lucide-react';
 import { Device, InstallationHistory, InstallationPlan, FACTORY_LIST } from '@/types';
@@ -85,10 +85,14 @@ export function AnalyticsView({
     return { days, max };
   }, [history]);
 
-  const onlineDevicesCount = useMemo(() => {
-    const fiveMinutesAgo = Date.now() - 5 * 60 * 1000;
-    return devices.filter((d) => d.lastSeenAt && new Date(d.lastSeenAt).getTime() >= fiveMinutesAgo).length;
-  }, [devices]);
+  const overallProgress = useMemo(() => {
+    const installedCount = devices.filter((d) => d.status === 'Installed').length;
+    const maintenanceCount = devices.filter((d) => d.status === 'Maintenance').length;
+    const plannedCount = plans.filter((p) => p.status === 'Planned').length;
+    const totalScope = installedCount + maintenanceCount + plannedCount;
+    const pct = totalScope > 0 ? Math.round((installedCount / totalScope) * 100) : 0;
+    return { pct, plannedCount };
+  }, [devices, plans]);
 
   return (
     <div className="space-y-6">
@@ -131,11 +135,13 @@ export function AnalyticsView({
 
         <div className="rounded-2xl bg-slate-900/70 border border-slate-800 p-4">
           <div className="flex items-center justify-between text-xs text-slate-400">
-            <span>Heartbeat Aktif (&lt;5m)</span>
-            <Activity className="w-4 h-4 text-cyan-400" />
+            <span>Progres Keseluruhan</span>
+            <TrendingUp className="w-4 h-4 text-cyan-400" />
           </div>
-          <div className="text-2xl font-bold text-cyan-400 mt-1">{onlineDevicesCount}</div>
-          <div className="text-[11px] text-slate-500 mt-1">Via endpoint /api/devices/heartbeat</div>
+          <div className="text-2xl font-bold text-cyan-400 mt-1">{overallProgress.pct}%</div>
+          <div className="text-[11px] text-slate-500 mt-1">
+            Sisa {overallProgress.plannedCount} rencana berstatus Planned
+          </div>
         </div>
       </div>
 

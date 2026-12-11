@@ -308,29 +308,29 @@ export default function Home() {
         </div>
 
         {/* View Switcher Tabs Banner */}
-        <div className="flex items-center justify-between p-1.5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-lg">
-          <div className="flex items-center gap-1.5 flex-1 sm:flex-initial">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 p-1.5 rounded-2xl bg-slate-900/80 border border-slate-800 shadow-lg">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 flex-1 sm:flex-initial">
             <button
               onClick={() => setActiveView('registry')}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all ${
                 activeView === 'registry'
                   ? 'bg-slate-800 text-cyan-400 shadow-sm border border-cyan-500/30'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Cpu className="w-4 h-4" />
+              <Cpu className="w-4 h-4 shrink-0" />
               <span>IoT Registry ({devices.length})</span>
             </button>
 
             <button
               onClick={() => setActiveView('planning')}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all ${
                 activeView === 'planning'
                   ? 'bg-slate-800 text-amber-400 shadow-sm border border-amber-500/30'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <Calendar className="w-4 h-4" />
+              <Calendar className="w-4 h-4 shrink-0" />
               <span>Planning Pemasangan ({plans.length})</span>
               {pendingPlanCount > 0 && (
                 <span className="hidden sm:inline-flex px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
@@ -341,29 +341,23 @@ export default function Home() {
 
             <button
               onClick={() => setActiveView('analytics')}
-              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all ${
+              className={`flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all ${
                 activeView === 'analytics'
                   ? 'bg-slate-800 text-emerald-400 shadow-sm border border-emerald-500/30'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              <BarChart3 className="w-4 h-4" />
+              <BarChart3 className="w-4 h-4 shrink-0" />
               <span>Analytics</span>
             </button>
           </div>
 
-          <div className="hidden sm:flex items-center gap-2 text-xs text-slate-400 pr-2">
+          <div className="hidden lg:flex items-center gap-2 text-xs text-slate-400 pr-2 whitespace-nowrap">
             {activeView === 'analytics' ? (
-          <AnalyticsView
-            devices={devices}
-            plans={plans}
-            history={history}
-            onSelectFactory={(factory) => {
-              setFactoryFilter(factory);
-              setActiveView('registry');
-            }}
-          />
-        ) : activeView === 'planning' ? (
+              <span className="text-[11px] text-slate-400">
+                Ringkasan progres instalasi &amp; statistik per Factory
+              </span>
+            ) : activeView === 'planning' ? (
               <span className="text-[11px] text-slate-400">
                 Pilih mesin di list lalu klik <strong className="text-cyan-400">&quot;Pasang IoT (Input MAC)&quot;</strong>
               </span>
@@ -594,17 +588,7 @@ export default function Home() {
           <span className="text-[10px] font-medium">Scan MAC</span>
         </button>
 
-        {activeView === 'analytics' ? (
-          <AnalyticsView
-            devices={devices}
-            plans={plans}
-            history={history}
-            onSelectFactory={(factory) => {
-              setFactoryFilter(factory);
-              setActiveView('registry');
-            }}
-          />
-        ) : activeView === 'planning' ? (
+        {activeView === 'planning' ? (
           <button
             onClick={() => setIsCreatePlanOpen(true)}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-cyan-600 to-blue-600 text-white font-semibold text-xs shadow-lg shadow-cyan-950/40 active:scale-95 transition-transform"
@@ -625,17 +609,7 @@ export default function Home() {
           </button>
         )}
 
-        {activeView === 'analytics' ? (
-          <AnalyticsView
-            devices={devices}
-            plans={plans}
-            history={history}
-            onSelectFactory={(factory) => {
-              setFactoryFilter(factory);
-              setActiveView('registry');
-            }}
-          />
-        ) : activeView === 'planning' ? (
+        {activeView === 'planning' ? (
           <button
             onClick={() => setIsImportPlanOpen(true)}
             className="flex flex-col items-center gap-1 px-3 py-1.5 text-slate-300 hover:text-emerald-400 active:scale-95 transition-transform"

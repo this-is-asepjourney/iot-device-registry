@@ -13,9 +13,6 @@ export interface Device {
   updatedAt: string; // ISO 8601
   notes?: string;
   lastTechnician?: string; // Email or user identifier
-  lastSeenAt?: string; // ISO 8601 heartbeat timestamp
-  ipAddress?: string;
-  firmwareVersion?: string;
 }
 
 export interface MacIndexDoc {
@@ -209,13 +206,6 @@ export interface BulkStatusPayload {
   newStatus: DeviceStatus;
   notes?: string;
   technicianEmail: string;
-}
-
-export interface HeartbeatPayload {
-  mcid?: string;
-  macAddress?: string;
-  ipAddress?: string;
-  firmwareVersion?: string;
 }
 
 
